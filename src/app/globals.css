@@ -333,23 +333,27 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 200; pointer-even
   .to-index { display: none; }
 }
 
-/* ── tiles: the street picture builds itself out of squares ── */
-.tl { position: relative; height: 260svh; }
-.tl-stage { position: sticky; top: 0; height: 100svh; overflow: clip; background: var(--bg); }
-.tl-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; will-change: transform; }
-.tl-grid { position: absolute; inset: -1px; display: grid; }
-.tl-grid i { background: var(--bg); will-change: transform; }
-.tl-shade { position: absolute; inset: 0; opacity: 0; background: linear-gradient(20deg, rgba(14, 12, 10, 0.55) 0%, rgba(14, 12, 10, 0.15) 40%, transparent 60%); pointer-events: none; }
-.tl-title { position: absolute; left: var(--pad); bottom: clamp(30px, 8svh, 90px); margin: 0; color: var(--paper); font-family: var(--font-serif), Georgia, serif; font-weight: 400; font-size: clamp(56px, 8vw, 140px); line-height: 0.88; letter-spacing: -0.035em; opacity: 0; }
-.tl-title em { color: rgba(246, 244, 239, 0.72); }
-.tl-tag { position: absolute; right: var(--pad); bottom: clamp(30px, 8svh, 90px); display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-radius: 99px; background: rgba(246, 244, 239, 0.86); backdrop-filter: blur(12px); font-size: 13px; opacity: 0; }
-.tl-tag b { font-family: var(--font-mono), monospace; font-weight: 500; font-size: 12px; }
-.tl-tag u { text-decoration: none; border-bottom: 1px solid currentColor; }
+/* ── collection: eight photographs arrive as a deck, fan out, settle into a grid ── */
+.co { position: relative; height: 340svh; }
+.co-stage { position: sticky; top: 0; height: 100svh; overflow: clip; background: var(--bg); }
+.co-title { position: absolute; z-index: 20; left: var(--pad); top: 90px; margin: 0; font-family: var(--font-serif), Georgia, serif; font-weight: 400; font-size: clamp(34px, 4.4vw, 68px); line-height: 0.9; letter-spacing: -0.035em; opacity: 0; }
+.co-title em { color: var(--muted); }
+/* JS sets the size, the position and the swing of every card each frame; they all start at the stage's top left */
+.co-card { position: absolute; left: 0; top: 0; padding: 0; transform-origin: 50% 50%; will-change: transform, opacity; opacity: 0; -webkit-tap-highlight-color: transparent; }
+.co-pic { display: block; width: 100%; height: 100%; overflow: clip; border-radius: 6px; background: var(--bg-2); box-shadow: 0 1px 2px rgba(30, 24, 16, 0.18), 0 26px 44px -18px rgba(30, 24, 16, 0.45); transition: translate 0.4s var(--ease); }
+.co-pic img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.co-card:not([inert]):hover .co-pic { translate: 0 -6px; }
+.co-card:focus-visible { outline: none; }
+.co-card:focus-visible .co-pic { outline: 2px solid var(--ink); outline-offset: 4px; }
+.co-card[inert] { cursor: default; }
+.co-tag { position: absolute; z-index: 21; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; opacity: 0; pointer-events: none; font-size: 12.5px; line-height: 1.2; }
+.co-tag b { font-weight: 500; }
+.co-tag span { font-family: var(--font-mono), monospace; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 759px) {
-  .tl-img { object-position: 72% 50%; }
-  .tl-title { font-size: 50px; bottom: 110px; }
-  .tl-tag { left: var(--pad); right: auto; bottom: 34px; }
+  .co-title { top: 78px; }
+  .co-tag { flex-direction: column; gap: 2px; font-size: 11.5px; }
 }
+@media (prefers-reduced-motion: reduce) { .co-pic { transition: none; } }
 
 /* ── zoom: the workshop, from close up to the whole room ── */
 .zm { position: relative; height: 280svh; }

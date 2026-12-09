@@ -34,6 +34,14 @@ export const LOCAL_IMAGES = [
   "s6-front.webp", "s6-back.webp",
   "s7-front.webp", "s7-back.webp",
   "s8-front.webp", "s8-back.webp",
+  "strip-s1.webp",
+  "strip-s2.webp",
+  "strip-s3.webp",
+  "strip-s4.webp",
+  "strip-s5.webp",
+  "strip-s6.webp",
+  "strip-s7.webp",
+  "strip-s8.webp",
   "s1-flat.webp", "wear-s1.webp",
   "s2-flat.webp", "wear-s2.webp",
   "s3-flat.webp", "wear-s3.webp",
@@ -112,10 +120,23 @@ export const TRY_ON = {
   chest: 0.3745,
 };
 
-/** the street picture that builds itself from tiles */
-export const STREET = {
-  image: "street.webp",
-  title: ["Out the door", "by eight."],
+/**
+ * The collection: the eight model photographs arrive as a stacked deck, fan
+ * out, then settle into a grid. Each is a public/img picture (4:5) and the
+ * piece it opens. Swap `image` to change a photograph.
+ */
+export const COLLECTION = {
+  title: ["The whole", "collection."],
+  items: [
+    { image: "strip-s1.webp", piece: "s1" },
+    { image: "strip-s2.webp", piece: "s2" },
+    { image: "strip-s3.webp", piece: "s3" },
+    { image: "strip-s4.webp", piece: "s4" },
+    { image: "strip-s5.webp", piece: "s5" },
+    { image: "strip-s6.webp", piece: "s6" },
+    { image: "strip-s7.webp", piece: "s7" },
+    { image: "strip-s8.webp", piece: "s8" },
+  ] as { image: string; piece: string }[],
 };
 
 /** the workshop picture that opens up and pulls back as you scroll */
@@ -132,12 +153,15 @@ export const STRIP = {
   eyebrow: "Out in it",
   title: ["Clothes for", "ordinary days."],
   items: [
-    { image: "strip-1.webp", caption: "A slow morning" },
-    { image: "strip-2.webp", caption: "On the coast path" },
-    { image: "strip-3.webp", caption: "After the rain" },
-    { image: "strip-4.webp", caption: "In the courtyard" },
-    { image: "strip-5.webp", caption: "Eight cloths, one table" },
-  ] as { image: string; caption: string }[],
+    { image: "strip-s1.webp", caption: "A slow morning", piece: "s1" },
+    { image: "strip-s2.webp", caption: "After the rain", piece: "s2" },
+    { image: "strip-s3.webp", caption: "On the early train", piece: "s3" },
+    { image: "strip-s4.webp", caption: "Market day", piece: "s4" },
+    { image: "strip-s5.webp", caption: "On the coast path", piece: "s5" },
+    { image: "strip-s6.webp", caption: "A cool evening", piece: "s6" },
+    { image: "strip-s7.webp", caption: "Late at the garage", piece: "s7" },
+    { image: "strip-s8.webp", caption: "In the courtyard", piece: "s8" },
+  ] as { image: string; caption: string; piece: string | null }[],
 };
 
 export const LOOKBOOK = {

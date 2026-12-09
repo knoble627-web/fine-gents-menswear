@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { BRAND, PIECES, STREET, STRIP, STUDIO, TRY_ON, money } from "../../config";
+import { BRAND, COLLECTION, PIECES, STRIP, STUDIO, TRY_ON, money } from "../../config";
 import { img } from "./rail";
+import { layoutCollection, rnd, type CollectionLayout } from "./collection-layout";
 
 
 type View = (i: number, el: HTMLElement | null) => void;
@@ -171,57 +172,115 @@ function TryOnScene({ onView }: { onView: View }) {
 }
 
 
-/* ───────────────────────── Tiles ─────────────────────────
- * A street picture that builds itself out of squares as you scroll. */
-export function Tiles() {
+/* ───────────────────────── Collection ─────────────────────────
+ * The eight model photographs. They land one by one on a stack as the
+ * section slides in; scrolling then swings them out into a fan, and finally
+ * deals each one into its place in a grid. The geometry (and the check that
+ * the fan fits the screen) lives in collection-layout.ts. */
+const SHOTS = COLLECTION.items;
+
+export function Collection({ onView }: { onView: View }) {
   const section = useRef<HTMLElement>(null);
-  const grid = useRef<HTMLDivElement>(null);
-  const pic = useRef<HTMLImageElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const shade = useRef<HTMLElement>(null);
-  const tiles = useRef<{ el: HTMLElement; delay: number }[]>([]);
+  const cards = useRef<(HTMLButtonElement | null)[]>([]);
+  const tags = useRef<(HTMLSpanElement | null)[]>([]);
+  const lay = useRef<CollectionLayout | null>(null);
+  /** whether the cards can be opened yet (null: not decided), so the DOM is only touched when it changes */
+  const live = useRef<boolean | null>(null);
 
   const setup = () => {
-    const g = grid.current!;
-    const phone = innerWidth < 760;
-    const cols = phone ? 5 : 12, rows = phone ? 9 : 7;
-    g.innerHTML = "";
-    g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-    g.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
-    const list: { el: HTMLElement; delay: number }[] = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const el = document.createElement("i");
-      g.appendChild(el);
-      // the picture opens from where he is walking, with a little randomness so it never looks mechanical
-      const dx = (c + 0.5) / cols - 0.68, dy = (r + 0.5) / rows - 0.5;
-      const rnd = Math.abs(Math.sin(r * 12.9898 + c * 78.233) * 43758.5453) % 1;
-      list.push({ el, delay: clamp(Math.hypot(dx * 1.2, dy) / 0.8) * 0.72 + rnd * 0.28 });
-    }
-    tiles.current = list;
+    const st = stage.current!, t = title.current!;
+    const L = layoutCollection({ w: st.clientWidth, h: st.clientHeight, n: SHOTS.length, titleBottom: t.offsetTop + t.offsetHeight });
+    lay.current = L;
+    t.style.left = `${L.gridLeft}px`;
+    cards.current.forEach((c) => { if (c) { c.style.width = `${L.cw}px`; c.style.height = `${L.ch}px`; } });
+    // the name and price sit under each card's place in the grid
+    tags.current.forEach((el, i) => {
+      if (!el) return;
+      const g = L.grid[i], w = L.cw * g.s;
+      Object.assign(el.style, { left: `${g.x - w / 2}px`, top: `${g.y + (L.ch * g.s) / 2 + 9}px`, width: `${w}px` });
+    });
+    live.current = null;
   };
 
+  useEffect(() => { document.fonts?.ready.then(() => setup()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useScene(section, (p) => {
-    const q = reduced() ? 1 : clamp((p + 0.22) / 0.66);
-    for (const t of tiles.current) {
-      const x = clamp((q - t.delay * 0.62) / 0.38), tp = 1 - Math.pow(1 - x, 3); // fast start, so a square never lingers as a thin line
-      t.el.style.transform = `scale(${(1 - tp) * 1.04})`; // a touch over 1 so no hairline shows between squares
-      t.el.style.borderRadius = `${tp * 40}%`;
+    const L = lay.current;
+    if (!L) return;
+    const still = reduced();
+    // arriving happens while the stage slides up into view (before it pins); fanning and dealing happen while it is pinned
+    const enter = still ? 1 : clamp(1 - section.current!.getBoundingClientRect().top / innerHeight);
+    const f = still ? 1 : ease((p - 0.06) / 0.3);
+    const n = SHOTS.length;
+    for (let i = 0; i < n; i++) {
+      const el = cards.current[i];
+      if (!el) continue;
+      const dk = L.deck[i], gr = L.grid[i];
+      // 1 · swing out of the stack: the card turns about the pivot from straight up to its place in the fan
+      const th = (L.angles[i] * f * Math.PI) / 180;
+      let x = L.pivot.x + L.radius * Math.sin(th) + (dk.x - L.pivot.x) * (1 - f);
+      let y = L.pivot.y - L.radius * Math.cos(th) + (dk.y - (L.pivot.y - L.radius)) * (1 - f);
+      let r = L.angles[i] * f + dk.r * (1 - f);
+      let s = dk.s;
+      // 2 · deal into the grid, one after another
+      const g = still ? 1 : ease((p - 0.46 - i * 0.025) / 0.25);
+      x = lerp(x, gr.x, g); y = lerp(y, gr.y, g); r = lerp(r, gr.r, g); s = lerp(s, gr.s, g);
+      // 3 · arrive: each card slides up from below onto the stack, a little after the one before
+      const a = still ? 1 : ease((enter - 0.3 - i * 0.055) / 0.3);
+      x = lerp(dk.x + rnd(i, 1) * L.stage.w * 0.08, x, a);
+      y = lerp(L.stage.h + L.ch * 0.6, y, a);
+      r = lerp(rnd(i, 2) * 24, r, a);
+      el.style.transform = `translate3d(${x - L.cw / 2}px, ${y - L.ch / 2}px, 0) rotate(${r}deg) scale(${s})`;
+      el.style.opacity = String(clamp(a * 4));
+      const tag = tags.current[i];
+      if (tag) tag.style.opacity = String(smooth((g - 0.55) / 0.45));
     }
-    pic.current!.style.transform = `scale(${lerp(1.16, 1, ease(q))})`;
-    shade.current!.style.opacity = String(smooth((q - 0.5) / 0.4));
-    const a = smooth((p - 0.55) / 0.2);
-    title.current!.style.opacity = String(a);
-    title.current!.style.transform = `translateY(${(1 - a) * 40}px)`;
+    const t = still ? 1 : smooth((p - 0.72) / 0.16);
+    title.current!.style.opacity = String(t);
+    title.current!.style.transform = `translateY(${(1 - t) * 24}px)`;
+    // only a settled grid can be opened: a card in the stack or the fan is just a picture
+    const on = still || p > 0.88;
+    if (live.current !== on) {
+      live.current = on;
+      cards.current.forEach((c) => { if (c) c.inert = !on; });
+    }
   }, setup);
 
   return (
-    <section ref={section} className="tl" aria-label="Out the door">
-      <div className="tl-stage">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img ref={pic} className="tl-img" src={img(STREET.image)} alt="A man walking down an old stone street in a long wool coat" />
-        <div ref={grid} className="tl-grid" aria-hidden />
-        <i ref={shade} className="tl-shade" aria-hidden />
-        <h2 ref={title} className="tl-title">{STREET.title[0]}<br /><em>{STREET.title[1]}</em></h2>
+    <section ref={section} className="co" aria-label="The collection">
+      <div ref={stage} className="co-stage">
+        <h2 ref={title} className="co-title">{COLLECTION.title[0]}<br /><em>{COLLECTION.title[1]}</em></h2>
+        {SHOTS.map((it, i) => {
+          const pi = byId(it.piece), p = PIECES[pi];
+          return (
+            <button
+              key={it.image}
+              ref={(el) => { cards.current[i] = el; }}
+              type="button"
+              className="co-card"
+              inert
+              style={{ zIndex: i + 1 }}
+              aria-label={`${p.name}, ${p.colour}. View piece`}
+              onClick={(e) => onView(pi, e.currentTarget.querySelector("img"))}
+            >
+              <span className="co-pic">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img(it.image)} alt={`A model in the ${p.colour.toLowerCase()} ${p.name}`} draggable={false} />
+              </span>
+            </button>
+          );
+        })}
+        {SHOTS.map((it, i) => {
+          const p = PIECES[byId(it.piece)];
+          return (
+            <span key={it.image} ref={(el) => { tags.current[i] = el; }} className="co-tag" aria-hidden>
+              <b>{p.name}</b>
+              <span>{money(p.price)}</span>
+            </span>
+          );
+        })}
       </div>
     </section>
   );
@@ -348,7 +407,7 @@ export function Zoom() {
 
 /* ───────────────────────── Strip ─────────────────────────
  * A row of photographs that slides sideways while you scroll down. */
-export function Strip() {
+export function Strip({ onView }: { onView: View }) {
   const section = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLElement | null)[]>([]);
@@ -384,6 +443,7 @@ export function Strip() {
             <h2>{STRIP.title[0]}<br /><em>{STRIP.title[1]}</em></h2>
           </div>
           {STRIP.items.map((it, i) => {
+            const p = it.piece ? PIECES[byId(it.piece)] : null;
             return (
               <figure key={it.image} className="st-card">
                 <div className="st-pic" ref={(el) => { cards.current[i] = el; }}>
@@ -393,6 +453,11 @@ export function Strip() {
                 <figcaption>
                   <span>{String(i + 1).padStart(2, "0")}</span>
                   <em>{it.caption}</em>
+                  {p && (
+                    <button type="button" onClick={(e) => onView(byId(p.id), e.currentTarget.closest("figure")!.querySelector(".st-pic") as HTMLElement)}>
+                      {p.name}, {p.colour} · {money(p.price)}
+                    </button>
+                  )}
                 </figcaption>
               </figure>
             );
