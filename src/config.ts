@@ -34,6 +34,14 @@ export const LOCAL_IMAGES = [
   "s6-front.webp", "s6-back.webp",
   "s7-front.webp", "s7-back.webp",
   "s8-front.webp", "s8-back.webp",
+  "s1-flat.webp", "wear-s1.webp",
+  "s2-flat.webp", "wear-s2.webp",
+  "s3-flat.webp", "wear-s3.webp",
+  "s4-flat.webp", "wear-s4.webp",
+  "s5-flat.webp", "wear-s5.webp",
+  "s6-flat.webp", "wear-s6.webp",
+  "s7-flat.webp", "wear-s7.webp",
+  "s8-flat.webp", "wear-s8.webp",
 ];
 
 export type Piece = {
@@ -50,6 +58,8 @@ export type Piece = {
   blurb: string;
   sizes: string[];
   soldOut?: string[];
+  /** true once public/img/wear-<id>.webp (the model wearing it) and <id>-flat.webp exist: it then joins "Try it on" */
+  tryOn?: boolean;
   /** true: not on the hero rail. Keep these LAST in PIECES. */
   offRail?: boolean;
 };
@@ -57,21 +67,21 @@ export type Piece = {
 const SIZES = ["XS", "S", "M", "L", "XL"];
 
 export const PIECES: Piece[] = [
-  { id: "s1", name: "Zip Shacket", colour: "Camel", kind: "Shacket", price: 5200, tint: "#dbd2c8", fabric: "Textured cotton blend", fit: "Regular, hip length", made: "Kenya", sizes: SIZES,
+  { id: "s1", name: "Zip Shacket", colour: "Camel", kind: "Shacket", price: 5200, tint: "#dbd2c8", fabric: "Textured cotton blend", fit: "Regular, hip length", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A zip-front shacket in a warm camel weave, with a back yoke and two big patch pockets. Wear it as a jacket or a heavy shirt." },
-  { id: "s2", name: "Chore Shacket", colour: "Espresso", kind: "Shacket", price: 5800, tint: "#c4bdb5", fabric: "Brushed cotton twill", fit: "Relaxed, room for a layer", made: "Kenya", sizes: SIZES,
+  { id: "s2", name: "Chore Shacket", colour: "Espresso", kind: "Shacket", price: 5800, tint: "#c4bdb5", fabric: "Brushed cotton twill", fit: "Relaxed, room for a layer", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A dark espresso shacket with flap chest pockets and a hidden placket. It sits easily over a tee or a knit." },
-  { id: "s3", name: "Utility Shacket", colour: "Black", kind: "Shacket", price: 5500, tint: "#c1beb9", fabric: "Heavy cotton twill", fit: "Regular, button front", made: "Kenya", sizes: SIZES,
+  { id: "s3", name: "Utility Shacket", colour: "Black", kind: "Shacket", price: 5500, tint: "#c1beb9", fabric: "Heavy cotton twill", fit: "Regular, button front", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A black shacket with twin flap pockets and a plain button front. Open over a white tee, buttoned to the collar, either works." },
-  { id: "s4", name: "Button Shacket", colour: "Sand", kind: "Shacket", price: 4800, tint: "#e3dbcc", fabric: "Soft cotton", fit: "Boxy, cropped", made: "Kenya", sizes: SIZES,
+  { id: "s4", name: "Button Shacket", colour: "Sand", kind: "Shacket", price: 4800, tint: "#e3dbcc", fabric: "Soft cotton", fit: "Boxy, cropped", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A sand-coloured shacket with pearl buttons and two flap pockets. A lighter layer for warm days that turn cool by evening." },
-  { id: "s5", name: "Field Shacket", colour: "Sage", kind: "Shacket", price: 5600, tint: "#d3d2cb", fabric: "Soft brushed cotton", fit: "Regular, two chest pockets", made: "Kenya", sizes: SIZES,
+  { id: "s5", name: "Field Shacket", colour: "Sage", kind: "Shacket", price: 5600, tint: "#d3d2cb", fabric: "Soft brushed cotton", fit: "Regular, two chest pockets", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A muted sage shacket with big patch pockets and dark buttons. The easy one to wear with almost everything." },
-  { id: "s6", name: "Heather Shacket", colour: "Stone Grey", kind: "Shacket", price: 5400, tint: "#e1ded7", fabric: "Wool-look heather blend", fit: "Relaxed, drops at the hip", made: "Kenya", sizes: SIZES,
+  { id: "s6", name: "Heather Shacket", colour: "Stone Grey", kind: "Shacket", price: 5400, tint: "#e1ded7", fabric: "Wool-look heather blend", fit: "Relaxed, drops at the hip", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A pale heather-grey shacket with a soft, textured face and flap pockets. A quiet layer that goes with anything." },
-  { id: "s7", name: "Script Shacket", colour: "Black", kind: "Shacket", price: 6200, tint: "#c1beb8", fabric: "Dense cotton twill, embroidered", fit: "Regular, zip front", made: "Kenya", sizes: SIZES,
+  { id: "s7", name: "Script Shacket", colour: "Black", kind: "Shacket", price: 6200, tint: "#c1beb8", fabric: "Dense cotton twill, embroidered", fit: "Regular, zip front", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "A black zip shacket with flap pockets and a hand-lettered script on the chest. Minimal everywhere except the one detail." },
-  { id: "s8", name: "Script Shacket", colour: "Taupe", kind: "Shacket", price: 6200, tint: "#d5cfc6", fabric: "Dense cotton twill, embroidered", fit: "Regular, zip front", made: "Kenya", sizes: SIZES,
+  { id: "s8", name: "Script Shacket", colour: "Taupe", kind: "Shacket", price: 6200, tint: "#d5cfc6", fabric: "Dense cotton twill, embroidered", fit: "Regular, zip front", made: "Kenya", sizes: SIZES, tryOn: true,
     blurb: "The same zip shacket in taupe: flap pockets, a clean collar and the script embroidered on the chest." },
 ];
 
@@ -82,6 +92,24 @@ export const HERO = {
   /** the headline under the rail: plain, then italic */
   title: ["The Autumn", "Rail"],
   line: "Eight shackets, one rail. Take one off.",
+};
+
+/**
+ * Try it on: the model in every piece that has `tryOn: true`.
+ * public/img/wear-<id>.webp, all cut out on one 500 x 1402 frame so he
+ * stands in exactly the same place. The pieces that fly onto him are
+ * public/img/<id>-flat.webp.
+ *
+ * collar: where his collar sits, as a fraction of the picture height.
+ * chest: how tall a piece is once it lands on him, as a fraction of the
+ * picture height divided by how tall it is on its own picture.
+ */
+export const TRY_ON = {
+  eyebrow: "Try it on",
+  title: ["One man,", "eight shackets."],
+  body: "Scroll, and the next shacket comes off the rail and onto him. Same trousers, same trainers; only the top layer changes.",
+  collar: 0.1462,
+  chest: 0.3745,
 };
 
 /** the street picture that builds itself from tiles */

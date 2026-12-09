@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BRAND, LOOKBOOK, PIECES, PROMISES, money } from "../../config";
 import { Rail, img, type RailApi } from "./rail";
 import { ProductView, type Source } from "./product";
-import { Strip, Tiles, Zoom } from "./sections";
+import { Strip, Tiles, TryOn, Zoom } from "./sections";
 import { Footer } from "./footer";
 
 type Line = { id: string; size: string; qty: number };
@@ -102,6 +102,7 @@ export function Store() {
       <main>
         <Rail onOpen={openFromRail} hidden={open?.origin === "rail" ? open.i : null} apiRef={rail} />
 
+        <TryOn onView={openFrom} />
         <Tiles />
 
         <section id="lookbook" className="lb" aria-label="Lookbook">

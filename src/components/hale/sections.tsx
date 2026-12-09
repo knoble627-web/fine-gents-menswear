@@ -1,14 +1,20 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
-import { BRAND, STREET, STRIP, STUDIO } from "../../config";
+import { BRAND, PIECES, STREET, STRIP, STUDIO, TRY_ON, money } from "../../config";
 import { img } from "./rail";
 
+
+type View = (i: number, el: HTMLElement | null) => void;
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (t: number) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const ease = (t: number) => { t = clamp(t); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+const byId = (id: string) => PIECES.findIndex((p) => p.id === id);
+
+/** the pieces the model can wear: the ones flagged tryOn in config.ts */
+const TRY = PIECES.filter((p) => p.tryOn);
 
 /**
  * Runs `draw(progress)` every frame while the section is near the screen.
@@ -40,6 +46,130 @@ function useScene(ref: React.RefObject<HTMLElement | null>, draw: (p: number, no
 }
 
 const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ───────────────────────── Try it on ─────────────────────────
+ * The model stands in the middle. The next piece waits faintly on the right,
+ * the last one faintly on the left. Scrolling flies the next piece onto him
+ * while his picture changes from the collar down. Only pieces flagged
+ * `tryOn` in config.ts take part (they need a wear-<id> and <id>-flat picture). */
+export function TryOn({ onView }: { onView: View }) {
+  return TRY.length > 1 ? <TryOnScene onView={onView} /> : null;
+}
+
+function TryOnScene({ onView }: { onView: View }) {
+  const N = TRY.length;
+  const section = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const fig = useRef<HTMLDivElement>(null);
+  const wears = useRef<(HTMLImageElement | null)[]>([]);
+  const hangs = useRef<(HTMLImageElement | null)[]>([]);
+  const info = useRef<HTMLDivElement>(null);
+  const items = useRef<(HTMLLIElement | null)[]>([]);
+  const active = useRef(0);
+  const g = useRef({ w: 0, h: 0, H: 0, top: 0, cx: 0, R: 0, Hg: 0, gTop: 0, body: { y: 0, s: 0.46 } });
+  const sm = useRef(0);
+
+  const setup = () => {
+    const w = stage.current!.clientWidth, h = stage.current!.clientHeight, phone = w < 760;
+    const H = phone ? Math.min(h * 0.6, 560) : Math.min(h * 0.84, 920);
+    const top = phone ? h * 0.27 : h - h * 0.05 - H;
+    const Hg = H * (phone ? 0.42 : 0.5);
+    const gTop = top + H * 0.08;
+    // on his body the hanger picture shrinks to his chest and its collar meets his collar
+    const s = (H * TRY_ON.chest) / Hg;
+    g.current = { w, h, H, top, cx: w / 2, R: phone ? w * 0.4 : Math.min(w * 0.27, H * 0.78), Hg, gTop, body: { y: top + H * TRY_ON.collar - (gTop + Hg * 0.04), s } };
+    const f = fig.current!;
+    Object.assign(f.style, { height: `${H}px`, width: `${(H * 500) / 1402}px`, top: `${top}px` });
+    const gw = Hg * (760 / 917);
+    hangs.current.forEach((el) => el && Object.assign(el.style, { width: `${gw}px`, height: `${Hg}px`, left: `${w / 2 - gw * 0.493}px`, top: `${gTop}px` }));
+  };
+
+  const show = (k: number) => {
+    if (k === active.current) return;
+    active.current = k;
+    const p = TRY[k];
+    const el = info.current!;
+    el.classList.remove("is-in"); void el.offsetWidth;
+    el.querySelector("[data-n]")!.textContent = `${String(k + 1).padStart(2, "0")} / ${String(N).padStart(2, "0")}`;
+    el.querySelector("[data-name]")!.textContent = p.name;
+    el.querySelector("[data-colour]")!.textContent = `in ${p.colour}`;
+    el.querySelector("[data-price]")!.textContent = money(p.price);
+    el.classList.add("is-in");
+    items.current.forEach((li, i) => li?.classList.toggle("is-on", i === k));
+  };
+
+  useScene(section, (p) => {
+    const G = g.current;
+    const raw = p * (N - 1);
+    sm.current = reduced() ? raw : sm.current + (raw - sm.current) * 0.12;
+    const r = sm.current;
+    const k = Math.min(N - 2, Math.floor(r));
+    // each piece holds still while you read it, then changes in the back 60% of its step
+    const t = smooth((r - k - 0.25) / 0.6);
+    const pe = k + t;
+    wears.current.forEach((el, i) => {
+      if (!el) return;
+      if (i === k) { el.style.opacity = "1"; el.style.zIndex = "1"; el.style.maskImage = el.style.webkitMaskImage = "none"; }
+      else if (i === k + 1) {
+        // he changes only once the piece has nearly reached him
+        const w = smooth((t - 0.4) / 0.6);
+        const m = `linear-gradient(180deg, #000 ${w * 125 - 25}%, transparent ${w * 125}%)`;
+        el.style.opacity = w > 0 ? "1" : "0"; el.style.zIndex = "2"; el.style.maskImage = el.style.webkitMaskImage = m;
+      } else el.style.opacity = "0";
+    });
+    hangs.current.forEach((el, i) => {
+      if (!el) return;
+      const d = i - pe, a = Math.abs(d), side = Math.sign(d) || 1, u = Math.min(1, a);
+      let op: number;
+      if (a >= 1) op = 0.2 * clamp(2 - a);
+      else if (d > 0) op = d > 0.5 ? lerp(0.2, 1, (1 - d) / 0.5) : clamp((d - 0.02) / 0.3);
+      else op = clamp((a - 0.25) / 0.75) * 0.2;
+      const x = side * (a <= 1 ? G.R * a : G.R + (a - 1) * G.R * 0.5);
+      const y = lerp(G.body.y, 0, u);
+      const s = lerp(G.body.s, 1, u);
+      const tilt = d > 0 && d < 1 ? Math.sin(d * Math.PI) * -7 : 0;
+      el.style.opacity = String(op);
+      el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s}) rotate(${tilt}deg)`;
+    });
+    show(t > 0.6 ? k + 1 : k);
+  }, setup);
+
+  return (
+    <section ref={section} className="to" style={{ height: `${100 + (N - 1) * 75}svh` }} aria-label="Try it on">
+      <div ref={stage} className="to-stage">
+        <div className="to-copy">
+          <p className="eyebrow">{TRY_ON.eyebrow}</p>
+          <h2>{TRY_ON.title[0]} <em>{TRY_ON.title[1]}</em></h2>
+          <p>{TRY_ON.body}</p>
+        </div>
+        {TRY.map((p, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={p.id} ref={(el) => { hangs.current[i] = el; }} className="to-hang" src={img(`${p.id}-flat.webp`)} alt="" aria-hidden />
+        ))}
+        <div ref={fig} className="to-fig">
+          {TRY.map((p, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={p.id} ref={(el) => { wears.current[i] = el; }} className="to-wear" src={img(`wear-${p.id}.webp`)} alt={`The model wearing the ${p.name} in ${p.colour}`} loading={i < 2 ? "eager" : "lazy"} style={{ opacity: i === 0 ? 1 : 0 }} />
+          ))}
+          <i className="to-floor" aria-hidden />
+        </div>
+        <div ref={info} className="to-info is-in">
+          <span data-n>01 / {String(N).padStart(2, "0")}</span>
+          <b data-name>{TRY[0].name}</b>
+          <em data-colour>in {TRY[0].colour}</em>
+          <span className="to-buy">
+            <span data-price>{money(TRY[0].price)}</span>
+            <button type="button" onClick={() => onView(byId(TRY[active.current].id), null)}>View piece</button>
+          </span>
+        </div>
+        <ol className="to-index" aria-hidden>
+          {TRY.map((p, i) => <li key={p.id} ref={(el) => { items.current[i] = el; }} className={i === 0 ? "is-on" : ""}><span>{String(i + 1).padStart(2, "0")}</span>{p.name}</li>)}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 
 /* ───────────────────────── Tiles ─────────────────────────
  * A street picture that builds itself out of squares as you scroll. */
